@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="120dp"
+    android:viewportWidth="140"
+    android:viewportHeight="120">
+    <!-- Flat Lagoon Teal backdrop -->
+    <path
+        android:fillColor="#07B596"
+        android:pathData="M26,48C32,20 68,14 96,24C122,34 128,68 112,90C96,110 54,108 32,90C18,78 20,64 26,48Z" />
+    <!-- Offset shadow -->
+    <path
+        android:fillColor="#18171B"
+        android:pathData="M48,26h48a8,8 0,0 1,8 8v58a8,8 0,0 1,-8 8h-48a8,8 0,0 1,-8 -8v-58a8,8 0,0 1,8 -8z" />
+    <!-- Clipboard body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.8"
+        android:pathData="M44,22h48a8,8 0,0 1,8 8v58a8,8 0,0 1,-8 8h-48a8,8 0,0 1,-8 -8v-58a8,8 0,0 1,8 -8z" />
+    <!-- Clip bar -->
+    <path
+        android:fillColor="#F6C324"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.6"
+        android:pathData="M56,16h24a4,4 0,0 1,4 4v8a4,4 0,0 1,-4 4h-24a4,4 0,0 1,-4 -4v-8a4,4 0,0 1,4 -4z" />
+    <!-- Check row 1 -->
+    <path
+        android:fillColor="#07B596"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.2"
+        android:pathData="M48,44h10v10h-10z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M50.5,49l2,2l4,-4.5M64,49h24" />
+    <!-- Check row 2 -->
+    <path
+        android:fillColor="#F6C324"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.2"
+        android:pathData="M48,62h10v10h-10z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M50.5,67l2,2l4,-4.5M64,67h20" />
+    <!-- Row 3 empty -->
+    <path
+        android:fillColor="#FBF5F1"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.2"
+        android:pathData="M48,80h10v10h-10z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M64,85h14" />
+    <!-- Corner spark -->
+    <path
+        android:fillColor="#EE5626"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.2"
+        android:pathData="M114,24m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+</vector>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Offset ink shadow -->
+    <path
+        android:fillColor="#18171B"
+        android:pathData="M12,8h26a8,8 0,0 1,8 8v20a8,8 0,0 1,-8 8h-26a8,8 0,0 1,-8 -8v-20a8,8 0,0 1,8 -8z" />
+    <!-- Marigold badge frame -->
+    <path
+        android:fillColor="#F6C324"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.4"
+        android:pathData="M9,5h26a8,8 0,0 1,8 8v20a8,8 0,0 1,-8 8h-26a8,8 0,0 1,-8 -8v-20a8,8 0,0 1,8 -8z" />
+    <!-- Top loop -->
+    <path
+        android:fillColor="#FBF5F1"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.2"
+        android:pathData="M22,12.5m-2.6,0a2.6,2.6 0,1 1,5.2 0a2.6,2.6 0,1 1,-5.2 0" />
+    <!-- Vermilion chime bell -->
+    <path
+        android:fillColor="#EE5626"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M14,26C14,19 17.5,14 22,14C26.5,14 30,19 30,26L32.2,29C32.7,29.7 32.2,30.6 31.3,30.6H12.7C11.8,30.6 11.3,29.7 11.8,29L14,26Z" />
+    <!-- Highlight stroke -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FBF5F1"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:pathData="M17.5,22.5C18.1,19.8 19.4,18 21,17.3" />
+    <!-- Chime lines -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M9.5,17L7.5,15M34.5,17L36.5,15" />
+    <!-- Teal clapper bead -->
+    <path
+        android:fillColor="#07B596"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.2"
+        android:pathData="M22,34.4m-2.8,0a2.8,2.8 0,1 1,5.6 0a2.8,2.8 0,1 1,-5.6 0" />
+</vector>

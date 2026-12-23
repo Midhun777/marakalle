@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="120dp"
+    android:viewportWidth="140"
+    android:viewportHeight="120">
+    <!-- Flat Marigold blob backdrop -->
+    <path
+        android:fillColor="#F6C324"
+        android:pathData="M24,62C18,34 44,16 74,18C104,20 124,42 118,68C112,96 86,104 58,100C34,96 28,84 24,62Z" />
+    <!-- Retro offset card -->
+    <path
+        android:fillColor="#18171B"
+        android:pathData="M43,34h58a10,10 0,0 1,10 10v44a10,10 0,0 1,-10 10h-58a10,10 0,0 1,-10 -10v-44a10,10 0,0 1,10 -10z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.8"
+        android:pathData="M39,30h58a10,10 0,0 1,10 10v44a10,10 0,0 1,-10 10h-58a10,10 0,0 1,-10 -10v-44a10,10 0,0 1,10 -10z" />
+    <!-- Resting desk bell -->
+    <path
+        android:fillColor="#EE5626"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.8"
+        android:strokeLineJoin="round"
+        android:pathData="M50,67C50,55.5 58,47 68,47C78,47 86,55.5 86,67Z" />
+    <path
+        android:fillColor="#07B596"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.6"
+        android:pathData="M45,67h46a3,3 0,0 1,3 3v2a3,3 0,0 1,-3 3h-46a3,3 0,0 1,-3 -3v-2a3,3 0,0 1,3 -3z" />
+    <path
+        android:fillColor="#F6C324"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.6"
+        android:pathData="M68,43m-3.5,0a3.5,3.5 0,1 1,7 0a3.5,3.5 0,1 1,-7 0" />
+    <!-- Gloss highlight -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M57,60C57.8,56 60.5,53.5 64,52.5" />
+    <!-- Calm sparkles -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M112,24v10M107,29h10M21,28l5,5M26,28l-5,5" />
+    <!-- Card accent pill lines -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M52,83h32" />
+</vector>

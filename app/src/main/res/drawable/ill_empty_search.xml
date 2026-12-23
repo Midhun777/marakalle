@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="120dp"
+    android:viewportWidth="140"
+    android:viewportHeight="120">
+    <!-- Soft Vermilion blob -->
+    <path
+        android:fillColor="#F4D8CE"
+        android:pathData="M24,64C20,36 46,18 76,22C108,26 122,52 114,76C106,100 68,108 42,96C28,89 26,76 24,64Z" />
+    <!-- Magnifier ring -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#18171B"
+        android:strokeWidth="3.2"
+        android:pathData="M64,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F6C324"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M50,48C51.5,42 56.5,38.5 63,38.5" />
+    <!-- Handle -->
+    <path
+        android:fillColor="#EE5626"
+        android:strokeColor="#18171B"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:pathData="M81,71L103,93C105.5,95.5 105.5,99.5 103,102C100.5,104.5 96.5,104.5 94,102L72,80Z" />
+    <!-- Subtle inner question mark dot & lines -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#18171B"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M58,48c0,-4 3,-6.5 6.5,-6.5s6.5,2.5 6.5,6c0,3.2 -3,4.8 -5.5,6.2c-1,0.5 -1.5,1.5 -1.5,2.8" />
+    <path
+        android:fillColor="#18171B"
+        android:pathData="M64,63m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
+</vector>
