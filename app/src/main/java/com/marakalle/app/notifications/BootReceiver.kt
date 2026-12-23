@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.marakalle.app.data.preferences.SettingsRepository
+import com.marakalle.app.widget.MarakalleWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +33,7 @@ class BootReceiver : BroadcastReceiver() {
                 val settings = SettingsRepository(appContext).getCurrent()
                 NotificationChannels.ensureDefaultChannel(appContext, settings)
                 AlarmScheduler.rescheduleAllActive(appContext)
+                MarakalleWidgetUpdater.refreshAll(appContext)
             } finally {
                 pendingResult.finish()
             }

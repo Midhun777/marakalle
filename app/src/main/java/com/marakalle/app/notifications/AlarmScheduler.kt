@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import com.marakalle.app.data.local.MarakalleDatabase
 import com.marakalle.app.data.local.toDomain
+import com.marakalle.app.domain.AdherenceCalculator
 import com.marakalle.app.domain.ScheduleCalculator
 import com.marakalle.app.domain.Task
 
@@ -24,6 +25,7 @@ object AlarmScheduler {
     const val EXTRA_SCHEDULE_ID = "extra_schedule_id"
     const val EXTRA_TASK_ID = "extra_task_id"
     const val EXTRA_SCHEDULED_AT = "extra_scheduled_at"
+    const val EXTRA_OCCURRENCE_KEY = "extra_occurrence_key"
     const val EXTRA_SNOOZE_TITLE = "extra_snooze_title"
     const val EXTRA_SNOOZE_BODY = "extra_snooze_body"
     const val EXTRA_SNOOZE_SOUND_URI = "extra_snooze_sound_uri"
@@ -108,6 +110,7 @@ object AlarmScheduler {
         soundUri: String?,
         soundLabel: String?,
         snoozeMinutes: Int,
+        occurrenceKey: String? = null,
     ): Long {
         val triggerAt = System.currentTimeMillis() + snoozeMinutes.coerceAtLeast(1) * 60_000L
         val alarmManager = context.getSystemService(AlarmManager::class.java)
@@ -118,6 +121,7 @@ object AlarmScheduler {
             putExtra(EXTRA_SCHEDULE_ID, scheduleId)
             putExtra(EXTRA_TASK_ID, taskId)
             putExtra(EXTRA_SCHEDULED_AT, triggerAt)
+            putExtra(EXTRA_OCCURRENCE_KEY, occurrenceKey)
             putExtra(EXTRA_SNOOZE_TITLE, title)
             putExtra(EXTRA_SNOOZE_BODY, body)
             putExtra(EXTRA_SNOOZE_SOUND_URI, soundUri)
@@ -133,10 +137,6 @@ object AlarmScheduler {
         return triggerAt
     }
 
-    /**
-     * Rebuilds every active reminder schedule and pending task alarm cleanly after reboot,
-     * app update, timezone jump, or clock adjustment.
-     */
     suspend fun rescheduleAllActive(context: Context) {
         val db = MarakalleDatabase.getInstance(context)
         val reminderDao = db.reminderDao()
@@ -168,8 +168,10 @@ object AlarmScheduler {
             scheduleTaskReminder(context, taskEntity.toDomain())
         }
 
-        // Keep fired occurrence ledger compact (keep last 14 days)
+        // Keep fired deduplication ledger compact (14 days) and adherence logs for 1 year
         db.firedOccurrenceDao().pruneOlderThan(now - 14L * 86_400_000L)
+        db.reminderLogDao().markStaleFiredAsMissed(now - AdherenceCalculator.STALE_FIRED_MS)
+        db.reminderLogDao().pruneOlderThan(now - 365L * 86_400_000L)
     }
 
     private fun setSmartAlarm(
@@ -186,7 +188,6 @@ object AlarmScheduler {
                     pendingIntent,
                 )
             } else {
-                // Honest fallback when Android denies exact alarms: still wakes Doze window
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerAtMillis,

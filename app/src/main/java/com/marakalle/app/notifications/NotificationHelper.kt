@@ -19,16 +19,28 @@ import com.marakalle.app.domain.AppSettings
 object NotificationHelper {
     const val ACTION_DONE = "com.marakalle.app.NOTIF_DONE"
     const val ACTION_SNOOZE = "com.marakalle.app.NOTIF_SNOOZE"
+    const val ACTION_SKIP = "com.marakalle.app.NOTIF_SKIP"
 
     const val EXTRA_NOTIF_ID = "extra_notif_id"
     const val EXTRA_KIND = "extra_kind"
     const val EXTRA_REMINDER_ID = "extra_reminder_id"
     const val EXTRA_SCHEDULE_ID = "extra_schedule_id"
     const val EXTRA_TASK_ID = "extra_task_id"
+    const val EXTRA_OCCURRENCE_KEY = "extra_occurrence_key"
     const val EXTRA_TITLE = "extra_title"
     const val EXTRA_BODY = "extra_body"
     const val EXTRA_SOUND_URI = "extra_sound_uri"
     const val EXTRA_SOUND_LABEL = "extra_sound_label"
+
+    const val EXTRA_DEEP_LINK = "extra_deep_link"
+    const val DEEP_LINK_NEW_REMINDER = "new_reminder"
+    const val DEEP_LINK_NEW_TASK = "new_task"
+    const val DEEP_LINK_NEW_EXPENSE = "new_expense"
+    const val DEEP_LINK_TASKS = "tasks"
+    const val DEEP_LINK_MONEY = "money"
+    const val DEEP_LINK_HISTORY = "history"
+    const val DEEP_LINK_CALENDAR = "calendar"
+    const val DEEP_LINK_EDIT_REMINDER_PREFIX = "edit_reminder:"
 
     const val KIND_REMINDER = "reminder"
     const val KIND_TASK = "task"
@@ -67,6 +79,7 @@ object NotificationHelper {
         timeContext: String,
         overrideSoundUri: String? = null,
         overrideSoundLabel: String? = null,
+        occurrenceKey: String? = null,
     ) {
         if (!hasNotificationPermission(context)) return
 
@@ -77,8 +90,15 @@ object NotificationHelper {
             overrideSoundLabel = overrideSoundLabel,
         )
 
+        val deepLink = when {
+            reminderId > 0L -> "$DEEP_LINK_EDIT_REMINDER_PREFIX$reminderId"
+            taskId > 0L -> DEEP_LINK_TASKS
+            else -> null
+        }
+
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (deepLink != null) putExtra(EXTRA_DEEP_LINK, deepLink)
         }
         val contentPendingIntent = PendingIntent.getActivity(
             context,
@@ -88,36 +108,17 @@ object NotificationHelper {
         )
 
         val donePendingIntent = actionPendingIntent(
-            context = context,
-            action = ACTION_DONE,
-            notificationId = notificationId,
-            kind = kind,
-            reminderId = reminderId,
-            scheduleId = scheduleId,
-            taskId = taskId,
-            title = title,
-            body = body,
-            soundUri = overrideSoundUri,
-            soundLabel = overrideSoundLabel,
+            context, ACTION_DONE, notificationId, kind, reminderId, scheduleId, taskId,
+            title, body, overrideSoundUri, overrideSoundLabel, occurrenceKey,
         )
-
         val snoozePendingIntent = actionPendingIntent(
-            context = context,
-            action = ACTION_SNOOZE,
-            notificationId = notificationId,
-            kind = kind,
-            reminderId = reminderId,
-            scheduleId = scheduleId,
-            taskId = taskId,
-            title = title,
-            body = body,
-            soundUri = overrideSoundUri,
-            soundLabel = overrideSoundLabel,
+            context, ACTION_SNOOZE, notificationId, kind, reminderId, scheduleId, taskId,
+            title, body, overrideSoundUri, overrideSoundLabel, occurrenceKey,
         )
 
         val formattedBody = if (body.isNotBlank()) body else "Tap to open Marakalle"
 
-        val notification = NotificationCompat.Builder(context, channelId)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_marakalle)
             .setColor(BRAND_ACCENT_ARGB)
             .setContentTitle(title)
@@ -143,11 +144,22 @@ object NotificationHelper {
                 "${context.getString(R.string.notification_action_snooze)} ${settings.defaultSnoozeMinutes}m",
                 snoozePendingIntent,
             )
-            .build()
+
+        if (reminderId > 0L) {
+            val skipPendingIntent = actionPendingIntent(
+                context, ACTION_SKIP, notificationId, kind, reminderId, scheduleId, taskId,
+                title, body, overrideSoundUri, overrideSoundLabel, occurrenceKey,
+            )
+            builder.addAction(
+                R.drawable.ic_skip,
+                context.getString(R.string.notification_action_skip),
+                skipPendingIntent,
+            )
+        }
 
         runCatching {
             val nm = context.getSystemService(NotificationManager::class.java)
-            nm.notify(notificationId, notification)
+            nm.notify(notificationId, builder.build())
         }
     }
 
@@ -155,7 +167,7 @@ object NotificationHelper {
         if (!hasNotificationPermission(context)) return false
         val channelId = NotificationChannels.ensureDefaultChannel(context, settings)
         val openIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         val pi = PendingIntent.getActivity(
             context,
@@ -202,6 +214,7 @@ object NotificationHelper {
         body: String,
         soundUri: String?,
         soundLabel: String?,
+        occurrenceKey: String?,
     ): PendingIntent {
         val intent = Intent(context, NotificationActionReceiver::class.java).apply {
             this.action = action
@@ -211,12 +224,18 @@ object NotificationHelper {
             putExtra(EXTRA_REMINDER_ID, reminderId)
             putExtra(EXTRA_SCHEDULE_ID, scheduleId)
             putExtra(EXTRA_TASK_ID, taskId)
+            putExtra(EXTRA_OCCURRENCE_KEY, occurrenceKey)
             putExtra(EXTRA_TITLE, title)
             putExtra(EXTRA_BODY, body)
             putExtra(EXTRA_SOUND_URI, soundUri)
             putExtra(EXTRA_SOUND_LABEL, soundLabel)
         }
-        val requestCode = notificationId * 3 + if (action == ACTION_DONE) 1 else 2
+        val offset = when (action) {
+            ACTION_DONE -> 1
+            ACTION_SNOOZE -> 2
+            else -> 3
+        }
+        val requestCode = notificationId * 4 + offset
         return PendingIntent.getBroadcast(
             context,
             requestCode,

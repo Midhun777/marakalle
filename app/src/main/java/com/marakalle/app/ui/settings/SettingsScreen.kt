@@ -19,11 +19,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -36,12 +40,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.marakalle.app.BuildConfig
+import com.marakalle.app.data.backup.BackupManager
 import com.marakalle.app.core.designsystem.MarakalleBrandLockup
 import com.marakalle.app.core.designsystem.MarakalleIcons
 import com.marakalle.app.core.designsystem.MarakalleTheme
@@ -77,8 +83,27 @@ fun SettingsScreen(
 
     var refreshTick by remember { mutableIntStateOf(0) }
     var isPreviewing by remember { mutableStateOf(false) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
 
     val previewPlayer = remember(context) { SoundPreviewPlayer(context) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackup(uri) { msg ->
+                scope.launch { snackbarHostState.showSnackbar(msg) }
+            }
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            pendingRestoreUri = uri
+        }
+    }
 
     // Re-check permissions & sound file readability when returning from system Settings
     DisposableEffect(lifecycleOwner, previewPlayer) {
@@ -478,6 +503,53 @@ fun SettingsScreen(
             }
         }
 
+        // Backup & Restore (Offline JSON)
+        item("backup") {
+            SettingsCardGroup(title = "Backup & Restore") {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "Export all reminders, schedules, adherence logs, tasks, money records, and preferences into one offline JSON file.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkMuted,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        NeoButton(
+                            text = if (state.backupBusy) "Working..." else "Export JSON",
+                            onClick = { exportBackupLauncher.launch(BackupManager.defaultFileName()) },
+                            enabled = !state.backupBusy,
+                            containerColor = colors.marigold,
+                            contentColor = colors.onMarigold,
+                            leadingIcon = MarakalleIcons.Download,
+                            minHeight = 44.dp,
+                            shadowOffset = 2.dp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        NeoButton(
+                            text = "Restore JSON",
+                            onClick = {
+                                importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                            },
+                            enabled = !state.backupBusy,
+                            containerColor = colors.surface,
+                            contentColor = colors.ink,
+                            leadingIcon = MarakalleIcons.Upload,
+                            minHeight = 44.dp,
+                            shadowOffset = 2.dp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Text(
+                        text = "Note: custom audio files stay on each device — re-select them after restoring on a new phone.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.inkSubtle,
+                    )
+                }
+            }
+        }
+
         // About Marakalle
         item("about") {
             NeoCard(
@@ -489,7 +561,7 @@ fun SettingsScreen(
                 MarakalleBrandLockup(compact = false, showTagline = true)
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "A calm, reliable, local-first reminder & task companion built to never let important moments slip away.",
+                    text = "A calm, reliable, local-first reminder, task & simple expense companion built to never let important moments slip away.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.inkMuted,
                 )
@@ -514,7 +586,63 @@ fun SettingsScreen(
                         contentColor = colors.onMarigold,
                     )
                 }
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = colors.border.copy(alpha = 0.25f))
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Made with ",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.ink,
+                    )
+                    Icon(
+                        painter = painterResource(MarakalleIcons.Heart),
+                        contentDescription = "love",
+                        tint = colors.berry,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = " by Midhun",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.ink,
+                    )
+                }
             }
         }
+    }
+
+    pendingRestoreUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreUri = null },
+            containerColor = colors.surface,
+            title = { Text("Restore backup?", color = colors.ink) },
+            text = {
+                Text(
+                    "This replaces your current reminders, tasks, adherence logs, and money records with the selected backup file. Consider exporting a backup first.",
+                    color = colors.inkMuted,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingRestoreUri = null
+                        viewModel.importBackup(uri) { msg ->
+                            scope.launch { snackbarHostState.showSnackbar(msg) }
+                        }
+                    },
+                ) {
+                    Text("Restore", color = colors.vermilionDeep, style = MaterialTheme.typography.labelLarge)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestoreUri = null }) {
+                    Text("Cancel", color = colors.inkMuted)
+                }
+            },
+        )
     }
 }

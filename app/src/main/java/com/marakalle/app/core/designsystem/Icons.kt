@@ -32,6 +32,7 @@ object MarakalleIcons {
     @DrawableRes val Finance = R.drawable.ic_finance
     @DrawableRes val MoreVert = R.drawable.ic_more_vert
     @DrawableRes val ArrowBack = R.drawable.ic_arrow_back
+    @DrawableRes val ChevronLeft = R.drawable.ic_chevron_left
     @DrawableRes val ChevronRight = R.drawable.ic_chevron_right
     @DrawableRes val Close = R.drawable.ic_close
     @DrawableRes val Pause = R.drawable.ic_pause
@@ -48,6 +49,21 @@ object MarakalleIcons {
     @DrawableRes val Music = R.drawable.ic_music
     @DrawableRes val Vibrate = R.drawable.ic_vibrate
     @DrawableRes val Star = R.drawable.ic_star
+    @DrawableRes val History = R.drawable.ic_history
+    @DrawableRes val Chart = R.drawable.ic_chart
+    @DrawableRes val Bank = R.drawable.ic_bank
+    @DrawableRes val Card = R.drawable.ic_card
+    @DrawableRes val Cash = R.drawable.ic_cash
+    @DrawableRes val Savings = R.drawable.ic_savings
+    @DrawableRes val Food = R.drawable.ic_food
+    @DrawableRes val Transport = R.drawable.ic_transport
+    @DrawableRes val Bills = R.drawable.ic_bills
+    @DrawableRes val Transfer = R.drawable.ic_transfer
+    @DrawableRes val Heart = R.drawable.ic_heart
+    @DrawableRes val Download = R.drawable.ic_download
+    @DrawableRes val Upload = R.drawable.ic_upload
+    @DrawableRes val Skip = R.drawable.ic_skip
+    @DrawableRes val Streak = R.drawable.ic_streak
 
     @DrawableRes
     fun forCategory(key: String?): Int = when (key) {
@@ -58,6 +74,17 @@ object MarakalleIcons {
         "shopping" -> Shopping
         "family" -> Family
         "finance" -> Finance
+        "cash" -> Cash
+        "bank" -> Bank
+        "card" -> Card
+        "savings" -> Savings
+        "food" -> Food
+        "transport" -> Transport
+        "bills" -> Bills
+        "home" -> Home
+        "star" -> Star
+        "heart" -> Heart
+        "chart" -> Chart
         else -> Tag
     }
 }

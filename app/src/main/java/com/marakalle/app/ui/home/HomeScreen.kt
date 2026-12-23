@@ -51,6 +51,7 @@ import com.marakalle.app.core.designsystem.NeoButton
 import com.marakalle.app.core.designsystem.NeoCard
 import com.marakalle.app.core.designsystem.SectionHeader
 import com.marakalle.app.domain.DateTimeFormatters
+import com.marakalle.app.domain.MoneyFormatter
 import com.marakalle.app.domain.TaskFilter
 import com.marakalle.app.notifications.NotificationHelper
 import com.marakalle.app.ui.shared.ReminderCard
@@ -66,6 +67,10 @@ fun HomeScreen(
     onOpenReminders: () -> Unit,
     onOpenTasks: (TaskFilter) -> Unit,
     onQuickAddTask: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenMoney: () -> Unit,
+    onQuickAddExpense: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -113,6 +118,9 @@ fun HomeScreen(
                     shape = CircleShape,
                     color = colors.surfaceButter,
                     border = BorderStroke(1.3.dp, colors.borderStrong),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onOpenCalendar),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -370,6 +378,124 @@ fun HomeScreen(
                         text = "tasks wrapped",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.inkMuted,
+                    )
+                }
+            }
+        }
+
+        // Quick access strip: Agenda, History/Streaks & Money Snapshot
+        item("quick_strip") {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NeoCard(
+                    modifier = Modifier.weight(1f),
+                    backgroundColor = colors.surface,
+                    borderColor = colors.borderStrong,
+                    shadowOffset = 2.dp,
+                    contentPadding = PaddingValues(12.dp),
+                    onClick = onOpenHistory,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(MarakalleIcons.History),
+                            contentDescription = null,
+                            tint = colors.vermilionDeep,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column {
+                            Text(
+                                text = "STREAKS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.inkMuted,
+                            )
+                            Text(
+                                text = if (state.currentStreakDays > 0) "${state.currentStreakDays}d · ${state.adherencePercent}%" else "History",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.ink,
+                            )
+                        }
+                    }
+                }
+                NeoCard(
+                    modifier = Modifier.weight(1f),
+                    backgroundColor = colors.surface,
+                    borderColor = colors.borderStrong,
+                    shadowOffset = 2.dp,
+                    contentPadding = PaddingValues(12.dp),
+                    onClick = onOpenCalendar,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(MarakalleIcons.Calendar),
+                            contentDescription = null,
+                            tint = colors.teal,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column {
+                            Text(
+                                text = "CALENDAR",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.inkMuted,
+                            )
+                            Text(
+                                text = "Agenda",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.ink,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Compact Money Tracker snapshot
+        item("money_snapshot") {
+            val sym = state.settings.currencySymbol
+            val dec = state.settings.showDecimals
+            val monthBal = state.monthIncomePaise - state.monthSpentPaise
+            NeoCard(
+                backgroundColor = colors.surfaceButter,
+                borderColor = colors.borderStrong,
+                shadowOffset = 2.dp,
+                contentPadding = PaddingValues(14.dp),
+                onClick = onOpenMoney,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "TODAY'S SPEND",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.inkMuted,
+                        )
+                        Text(
+                            text = MoneyFormatter.format(state.todaySpentPaise, sym, dec),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = colors.ink,
+                        )
+                        Text(
+                            text = "Month net: ${MoneyFormatter.format(monthBal, sym, dec, signed = true)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (monthBal >= 0L) colors.teal else colors.berry,
+                        )
+                    }
+                    NeoButton(
+                        text = "Expense",
+                        onClick = onQuickAddExpense,
+                        containerColor = colors.ctaDark,
+                        contentColor = colors.onCtaDark,
+                        leadingIcon = MarakalleIcons.Add,
+                        minHeight = 40.dp,
+                        shadowOffset = 2.dp,
+                        modifier = Modifier.width(122.dp),
                     )
                 }
             }

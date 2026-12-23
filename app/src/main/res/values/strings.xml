@@ -5,4 +5,7 @@
     <string name="brand_tagline">Never Forget What Matters.</string>
     <string name="notification_action_done">Done</string>
     <string name="notification_action_snooze">Snooze</string>
+    <string name="notification_action_skip">Skip</string>
+    <string name="widget_description">Today\'s reminders, tasks, and quick expense snapshot from Marakalle.</string>
+    <string name="widget_name">Marakalle Focus</string>
 </resources>

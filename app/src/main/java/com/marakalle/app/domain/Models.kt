@@ -39,6 +39,27 @@ enum class TaskFilter(val label: String) {
     COMPLETED("Completed"),
 }
 
+enum class OccurrenceStatus(val label: String) {
+    FIRED("Triggered"),
+    TAKEN("Done"),
+    SKIPPED("Skipped"),
+    SNOOZED("Snoozed"),
+    MISSED("Missed"),
+}
+
+enum class TransactionType(val label: String) {
+    EXPENSE("Expense"),
+    INCOME("Income"),
+    TRANSFER("Transfer"),
+}
+
+enum class MoneyTab(val label: String) {
+    RECORDS("Records"),
+    ANALYSIS("Analysis"),
+    BUDGETS("Budgets"),
+    ACCOUNTS("Accounts"),
+}
+
 data class Category(
     val id: String,
     val name: String,
@@ -123,6 +144,20 @@ data class ReminderWithSchedules(
             ?: schedules.minByOrNull { it.hour * 60 + it.minute }
 }
 
+data class ReminderLog(
+    val id: Long = 0L,
+    val reminderId: Long,
+    val scheduleId: Long,
+    val reminderTitle: String,
+    val scheduleLabel: String = "",
+    val categoryId: String = CategoryDefaults.PERSONAL_ID,
+    val scheduledAt: Long,
+    val status: OccurrenceStatus,
+    val actedAt: Long? = null,
+    val occurrenceKey: String,
+    val note: String = "",
+)
+
 data class Task(
     val id: Long = 0L,
     val title: String,
@@ -144,8 +179,47 @@ data class Task(
         } else null
 }
 
+data class ExpenseAccount(
+    val id: String,
+    val name: String,
+    val iconKey: String,
+    val colorHex: Long,
+    val initialBalancePaise: Long = 0L,
+    val sortOrder: Int = 0,
+    val isSystem: Boolean = false,
+)
+
+data class ExpenseCategory(
+    val id: String,
+    val name: String,
+    val type: TransactionType,
+    val iconKey: String,
+    val colorHex: Long,
+    val monthlyBudgetPaise: Long? = null,
+    val sortOrder: Int = 0,
+    val isSystem: Boolean = false,
+)
+
+data class ExpenseTransaction(
+    val id: Long = 0L,
+    val type: TransactionType,
+    val amountPaise: Long,
+    val accountId: String,
+    val toAccountId: String? = null,
+    val categoryId: String? = null,
+    val dateEpochDay: Long = LocalDate.now().toEpochDay(),
+    val timeHour: Int = LocalTime.now().hour,
+    val timeMinute: Int = LocalTime.now().minute,
+    val note: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+) {
+    val date: LocalDate get() = LocalDate.ofEpochDay(dateEpochDay)
+    val time: LocalTime get() = LocalTime.of(timeHour.coerceIn(0, 23), timeMinute.coerceIn(0, 59))
+}
+
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val notificationSoundUri: String? = null,
     val notificationSoundLabel: String = DEFAULT_SOUND_LABEL,
     val soundChannelVersion: Int = 1,
@@ -155,8 +229,12 @@ data class AppSettings(
     val defaultCategoryId: String = CategoryDefaults.PERSONAL_ID,
     val defaultRepeatType: RepeatType = RepeatType.DAILY,
     val use24HourClock: Boolean = false,
+    val currencySymbol: String = DEFAULT_CURRENCY_SYMBOL,
+    val showDecimals: Boolean = true,
+    val monthlyBudgetPaise: Long = 0L,
 ) {
     companion object {
         const val DEFAULT_SOUND_LABEL = "Marakalle Default"
+        const val DEFAULT_CURRENCY_SYMBOL = "₹"
     }
 }

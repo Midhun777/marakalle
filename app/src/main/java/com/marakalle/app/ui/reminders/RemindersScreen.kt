@@ -47,6 +47,8 @@ fun RemindersScreen(
     snackbarHostState: SnackbarHostState,
     onCreateReminder: () -> Unit,
     onEditReminder: (Long) -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,14 +80,28 @@ fun RemindersScreen(
                     color = colors.inkMuted,
                 )
             }
-            NeoIconButton(
-                icon = MarakalleIcons.Add,
-                contentDescription = "New reminder",
-                onClick = onCreateReminder,
-                containerColor = colors.vermilionDeep,
-                iconTint = androidx.compose.ui.graphics.Color.White,
-                size = 46.dp,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NeoIconButton(
+                    icon = MarakalleIcons.History,
+                    contentDescription = "History and streaks",
+                    onClick = onOpenHistory,
+                    size = 42.dp,
+                )
+                NeoIconButton(
+                    icon = MarakalleIcons.Calendar,
+                    contentDescription = "Calendar agenda",
+                    onClick = onOpenCalendar,
+                    size = 42.dp,
+                )
+                NeoIconButton(
+                    icon = MarakalleIcons.Add,
+                    contentDescription = "New reminder",
+                    onClick = onCreateReminder,
+                    containerColor = colors.vermilionDeep,
+                    iconTint = androidx.compose.ui.graphics.Color.White,
+                    size = 46.dp,
+                )
+            }
         }
 
         // Search

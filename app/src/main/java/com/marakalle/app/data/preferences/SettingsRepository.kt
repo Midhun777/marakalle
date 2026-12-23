@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.marakalle.app.domain.AppSettings
@@ -38,6 +39,9 @@ class SettingsRepository(context: Context) {
         val DEFAULT_CATEGORY_ID = stringPreferencesKey("default_category_id")
         val DEFAULT_REPEAT_TYPE = stringPreferencesKey("default_repeat_type")
         val USE_24_HOUR_CLOCK = booleanPreferencesKey("use_24_hour_clock")
+        val CURRENCY_SYMBOL = stringPreferencesKey("currency_symbol")
+        val SHOW_DECIMALS = booleanPreferencesKey("show_decimals")
+        val MONTHLY_BUDGET_PAISE = longPreferencesKey("monthly_budget_paise")
     }
 
     val settingsFlow: Flow<AppSettings> = dataStore.data
@@ -52,10 +56,6 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }
 
-    /**
-     * Updates default notification sound and increments [Keys.SOUND_CHANNEL_VERSION]
-     * so Android O+ receives a fresh notification channel carrying the new sound.
-     */
     suspend fun updateNotificationSound(uriString: String?, label: String): Int {
         var newVersion = 1
         dataStore.edit { prefs ->
@@ -104,9 +104,38 @@ class SettingsRepository(context: Context) {
         dataStore.edit { it[Keys.USE_24_HOUR_CLOCK] = use24Hour }
     }
 
+    suspend fun setCurrencySymbol(symbol: String) {
+        dataStore.edit { it[Keys.CURRENCY_SYMBOL] = symbol.ifBlank { AppSettings.DEFAULT_CURRENCY_SYMBOL } }
+    }
+
+    suspend fun setShowDecimals(showDecimals: Boolean) {
+        dataStore.edit { it[Keys.SHOW_DECIMALS] = showDecimals }
+    }
+
+    suspend fun setMonthlyBudgetPaise(budgetPaise: Long) {
+        dataStore.edit { it[Keys.MONTHLY_BUDGET_PAISE] = budgetPaise.coerceAtLeast(0L) }
+    }
+
+    suspend fun restoreFromBackup(restored: AppSettings) {
+        dataStore.edit { prefs ->
+            val currentVersion = prefs[Keys.SOUND_CHANNEL_VERSION] ?: 1
+            prefs[Keys.THEME_MODE] = restored.themeMode.name
+            prefs[Keys.VIBRATION_ENABLED] = restored.vibrationEnabled
+            prefs[Keys.SNOOZE_MINUTES] = restored.defaultSnoozeMinutes.coerceIn(1, 120)
+            prefs[Keys.DEFAULT_PRIORITY] = restored.defaultPriority.name
+            prefs[Keys.DEFAULT_CATEGORY_ID] = restored.defaultCategoryId
+            prefs[Keys.DEFAULT_REPEAT_TYPE] = restored.defaultRepeatType.name
+            prefs[Keys.USE_24_HOUR_CLOCK] = restored.use24HourClock
+            prefs[Keys.CURRENCY_SYMBOL] = restored.currencySymbol.ifBlank { AppSettings.DEFAULT_CURRENCY_SYMBOL }
+            prefs[Keys.SHOW_DECIMALS] = restored.showDecimals
+            prefs[Keys.MONTHLY_BUDGET_PAISE] = restored.monthlyBudgetPaise.coerceAtLeast(0L)
+            prefs[Keys.SOUND_CHANNEL_VERSION] = currentVersion + 1
+        }
+    }
+
     private fun Preferences.toAppSettings(): AppSettings = AppSettings(
         themeMode = runCatching { ThemeMode.valueOf(this[Keys.THEME_MODE] ?: "") }
-            .getOrDefault(ThemeMode.SYSTEM),
+            .getOrDefault(ThemeMode.LIGHT),
         notificationSoundUri = this[Keys.SOUND_URI],
         notificationSoundLabel = this[Keys.SOUND_LABEL] ?: AppSettings.DEFAULT_SOUND_LABEL,
         soundChannelVersion = this[Keys.SOUND_CHANNEL_VERSION] ?: 1,
@@ -118,5 +147,8 @@ class SettingsRepository(context: Context) {
         defaultRepeatType = runCatching { RepeatType.valueOf(this[Keys.DEFAULT_REPEAT_TYPE] ?: "") }
             .getOrDefault(RepeatType.DAILY),
         use24HourClock = this[Keys.USE_24_HOUR_CLOCK] ?: false,
+        currencySymbol = this[Keys.CURRENCY_SYMBOL] ?: AppSettings.DEFAULT_CURRENCY_SYMBOL,
+        showDecimals = this[Keys.SHOW_DECIMALS] ?: true,
+        monthlyBudgetPaise = this[Keys.MONTHLY_BUDGET_PAISE] ?: 0L,
     )
 }

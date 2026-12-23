@@ -25,7 +25,7 @@ object MarakalleTheme {
 
 @Composable
 fun MarakalleTheme(
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    themeMode: ThemeMode = ThemeMode.LIGHT,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeMode) {

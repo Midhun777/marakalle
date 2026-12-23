@@ -5,7 +5,9 @@ import android.content.Context
 import android.content.Intent
 import com.marakalle.app.data.local.MarakalleDatabase
 import com.marakalle.app.data.preferences.SettingsRepository
+import com.marakalle.app.domain.OccurrenceStatus
 import com.marakalle.app.domain.RepeatType
+import com.marakalle.app.widget.MarakalleWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +32,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
         val reminderId = intent.getLongExtra(NotificationHelper.EXTRA_REMINDER_ID, 0L)
         val scheduleId = intent.getLongExtra(NotificationHelper.EXTRA_SCHEDULE_ID, 0L)
         val taskId = intent.getLongExtra(NotificationHelper.EXTRA_TASK_ID, 0L)
+        val occurrenceKey = intent.getStringExtra(NotificationHelper.EXTRA_OCCURRENCE_KEY)
         val title = intent.getStringExtra(NotificationHelper.EXTRA_TITLE) ?: "Reminder"
         val body = intent.getStringExtra(NotificationHelper.EXTRA_BODY) ?: ""
         val soundUri = intent.getStringExtra(NotificationHelper.EXTRA_SOUND_URI)
@@ -48,11 +51,13 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     db.taskDao().setCompleted(taskId, completed = true, completedAt = now, updatedAt = now)
                     AlarmScheduler.cancelTaskReminder(context, taskId)
                 } else if (reminderId > 0L) {
+                    if (!occurrenceKey.isNullOrBlank()) {
+                        db.reminderLogDao().updateStatusByKey(occurrenceKey, OccurrenceStatus.TAKEN.name, now)
+                    }
                     val full = db.reminderDao().getByIdWithSchedules(reminderId) ?: return
                     val hasRemainingRecurring = full.schedules.any {
                         it.enabled && it.repeatType != RepeatType.ONCE.name && it.nextTriggerAt != null
                     }
-                    // For single one-time reminders, mark the entire reminder completed
                     if (!hasRemainingRecurring && full.schedules.all { it.repeatType == RepeatType.ONCE.name }) {
                         db.reminderDao().setReminderCompleted(
                             id = reminderId,
@@ -63,9 +68,19 @@ class NotificationActionReceiver : BroadcastReceiver() {
                         full.schedules.forEach { AlarmScheduler.cancelReminderSchedule(context, it.id) }
                     }
                 }
+                MarakalleWidgetUpdater.refreshAll(context)
+            }
+
+            NotificationHelper.ACTION_SKIP -> {
+                if (reminderId > 0L && !occurrenceKey.isNullOrBlank()) {
+                    db.reminderLogDao().updateStatusByKey(occurrenceKey, OccurrenceStatus.SKIPPED.name, now)
+                }
             }
 
             NotificationHelper.ACTION_SNOOZE -> {
+                if (reminderId > 0L && !occurrenceKey.isNullOrBlank()) {
+                    db.reminderLogDao().updateStatusByKey(occurrenceKey, OccurrenceStatus.SNOOZED.name, now)
+                }
                 val settings = SettingsRepository(context).getCurrent()
                 val sourceKey = when {
                     scheduleId > 0L -> "rem_$scheduleId"
@@ -83,6 +98,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     soundUri = soundUri,
                     soundLabel = soundLabel,
                     snoozeMinutes = settings.defaultSnoozeMinutes,
+                    occurrenceKey = occurrenceKey,
                 )
             }
         }

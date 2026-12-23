@@ -26,6 +26,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -56,8 +57,15 @@ import com.marakalle.app.AppContainer
 import com.marakalle.app.core.designsystem.MarakalleIcons
 import com.marakalle.app.core.designsystem.MarakalleTheme
 import com.marakalle.app.domain.TaskFilter
+import com.marakalle.app.notifications.NotificationHelper
+import com.marakalle.app.ui.calendar.CalendarScreen
+import com.marakalle.app.ui.calendar.CalendarViewModel
+import com.marakalle.app.ui.history.HistoryScreen
+import com.marakalle.app.ui.history.HistoryViewModel
 import com.marakalle.app.ui.home.HomeScreen
 import com.marakalle.app.ui.home.HomeViewModel
+import com.marakalle.app.ui.money.MoneyScreen
+import com.marakalle.app.ui.money.MoneyViewModel
 import com.marakalle.app.ui.reminders.ReminderEditorScreen
 import com.marakalle.app.ui.reminders.ReminderEditorViewModel
 import com.marakalle.app.ui.reminders.RemindersScreen
@@ -73,16 +81,23 @@ private sealed class TabRoute(
     @param:DrawableRes val icon: Int,
 ) {
     data object Home : TabRoute("home", "Home", MarakalleIcons.Home)
-    data object Reminders : TabRoute("reminders", "Reminders", MarakalleIcons.Bell)
+    data object Reminders : TabRoute("reminders", "Alerts", MarakalleIcons.Bell)
     data object Tasks : TabRoute("tasks", "Tasks", MarakalleIcons.Tasks)
+    data object Money : TabRoute("money", "Money", MarakalleIcons.Finance)
     data object Settings : TabRoute("settings", "Settings", MarakalleIcons.Settings)
 }
 
 private const val EDITOR_ROUTE = "reminder_editor/{reminderId}"
+private const val HISTORY_ROUTE = "history"
+private const val CALENDAR_ROUTE = "calendar"
 private fun editorRoute(reminderId: Long) = "reminder_editor/$reminderId"
 
 @Composable
-fun MarakalleAppRoot(container: AppContainer) {
+fun MarakalleAppRoot(
+    container: AppContainer,
+    deepLink: String? = null,
+    onDeepLinkConsumed: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -91,7 +106,7 @@ fun MarakalleAppRoot(container: AppContainer) {
     val context = LocalContext.current
 
     val tabs = remember {
-        listOf(TabRoute.Home, TabRoute.Reminders, TabRoute.Tasks, TabRoute.Settings)
+        listOf(TabRoute.Home, TabRoute.Reminders, TabRoute.Tasks, TabRoute.Money, TabRoute.Settings)
     }
     val showBottomBar = currentRoute in tabs.map { it.route }
 
@@ -104,13 +119,28 @@ fun MarakalleAppRoot(container: AppContainer) {
     val tasksVm: TasksViewModel = viewModel(
         factory = simpleFactory { TasksViewModel(container.repository, container.settingsRepository) },
     )
+    val moneyVm: MoneyViewModel = viewModel(
+        factory = simpleFactory { MoneyViewModel(container.repository, container.settingsRepository) },
+    )
+    val historyVm: HistoryViewModel = viewModel(
+        factory = simpleFactory { HistoryViewModel(container.repository, container.settingsRepository) },
+    )
+    val calendarVm: CalendarViewModel = viewModel(
+        factory = simpleFactory { CalendarViewModel(container.repository, container.settingsRepository) },
+    )
     val settingsVm: SettingsViewModel = viewModel(
         factory = simpleFactory {
-            SettingsViewModel(context.applicationContext, container.settingsRepository, container.repository)
+            SettingsViewModel(
+                context.applicationContext,
+                container.settingsRepository,
+                container.repository,
+                container.backupManager,
+            )
         },
     )
 
     var openTaskSheetSignal by remember { mutableIntStateOf(0) }
+    var openExpenseSheetSignal by remember { mutableIntStateOf(0) }
 
     fun navigateToTab(route: String) {
         navController.navigate(route) {
@@ -120,6 +150,33 @@ fun MarakalleAppRoot(container: AppContainer) {
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    LaunchedEffect(deepLink) {
+        if (deepLink.isNullOrBlank()) return@LaunchedEffect
+        when {
+            deepLink == NotificationHelper.DEEP_LINK_NEW_REMINDER -> {
+                navController.navigate(editorRoute(0L))
+            }
+            deepLink == NotificationHelper.DEEP_LINK_NEW_TASK -> {
+                tasksVm.setFilter(TaskFilter.TODAY)
+                openTaskSheetSignal++
+                navigateToTab(TabRoute.Tasks.route)
+            }
+            deepLink == NotificationHelper.DEEP_LINK_NEW_EXPENSE -> {
+                openExpenseSheetSignal++
+                navigateToTab(TabRoute.Money.route)
+            }
+            deepLink == NotificationHelper.DEEP_LINK_TASKS -> navigateToTab(TabRoute.Tasks.route)
+            deepLink == NotificationHelper.DEEP_LINK_MONEY -> navigateToTab(TabRoute.Money.route)
+            deepLink == NotificationHelper.DEEP_LINK_HISTORY -> navController.navigate(HISTORY_ROUTE)
+            deepLink == NotificationHelper.DEEP_LINK_CALENDAR -> navController.navigate(CALENDAR_ROUTE)
+            deepLink.startsWith(NotificationHelper.DEEP_LINK_EDIT_REMINDER_PREFIX) -> {
+                val id = deepLink.removePrefix(NotificationHelper.DEEP_LINK_EDIT_REMINDER_PREFIX).toLongOrNull() ?: 0L
+                if (id > 0L) navController.navigate(editorRoute(id))
+            }
+        }
+        onDeepLinkConsumed()
     }
 
     Box(
@@ -149,6 +206,13 @@ fun MarakalleAppRoot(container: AppContainer) {
                         openTaskSheetSignal++
                         navigateToTab(TabRoute.Tasks.route)
                     },
+                    onOpenCalendar = { navController.navigate(CALENDAR_ROUTE) },
+                    onOpenHistory = { navController.navigate(HISTORY_ROUTE) },
+                    onOpenMoney = { navigateToTab(TabRoute.Money.route) },
+                    onQuickAddExpense = {
+                        openExpenseSheetSignal++
+                        navigateToTab(TabRoute.Money.route)
+                    },
                     onOpenSettings = { navigateToTab(TabRoute.Settings.route) },
                 )
             }
@@ -159,6 +223,8 @@ fun MarakalleAppRoot(container: AppContainer) {
                     snackbarHostState = snackbarHostState,
                     onCreateReminder = { navController.navigate(editorRoute(0L)) },
                     onEditReminder = { id -> navController.navigate(editorRoute(id)) },
+                    onOpenHistory = { navController.navigate(HISTORY_ROUTE) },
+                    onOpenCalendar = { navController.navigate(CALENDAR_ROUTE) },
                 )
             }
 
@@ -171,10 +237,39 @@ fun MarakalleAppRoot(container: AppContainer) {
                 )
             }
 
+            composable(TabRoute.Money.route) {
+                MoneyScreen(
+                    viewModel = moneyVm,
+                    snackbarHostState = snackbarHostState,
+                    openCreateSheetSignal = openExpenseSheetSignal,
+                    onConsumedCreateSignal = { openExpenseSheetSignal = 0 },
+                )
+            }
+
             composable(TabRoute.Settings.route) {
                 SettingsScreen(
                     viewModel = settingsVm,
                     snackbarHostState = snackbarHostState,
+                )
+            }
+
+            composable(HISTORY_ROUTE) {
+                HistoryScreen(
+                    viewModel = historyVm,
+                    onNavigateBack = { navController.popBackStack() },
+                    onEditReminder = { id -> navController.navigate(editorRoute(id)) },
+                )
+            }
+
+            composable(CALENDAR_ROUTE) {
+                CalendarScreen(
+                    viewModel = calendarVm,
+                    onNavigateBack = { navController.popBackStack() },
+                    onEditReminder = { id -> navController.navigate(editorRoute(id)) },
+                    onOpenMoney = {
+                        navController.popBackStack()
+                        navigateToTab(TabRoute.Money.route)
+                    },
                 )
             }
 
@@ -196,7 +291,6 @@ fun MarakalleAppRoot(container: AppContainer) {
             }
         }
 
-        // Snackbar positioned neatly above the bottom nav bar
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -213,7 +307,6 @@ fun MarakalleAppRoot(container: AppContainer) {
             )
         }
 
-        // Floating Neo-Brutalist Bottom Navigation Bar
         if (showBottomBar) {
             MarakalleBottomBar(
                 tabs = tabs,
@@ -222,7 +315,7 @@ fun MarakalleAppRoot(container: AppContainer) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
     }
@@ -262,7 +355,7 @@ private fun MarakalleBottomBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                    .padding(horizontal = 6.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -277,7 +370,7 @@ private fun MarakalleBottomBar(
                             .clip(CircleShape)
                             .background(pillColor)
                             .clickable(role = Role.Tab) { onSelect(tab) }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 8.dp, horizontal = 2.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
@@ -288,12 +381,15 @@ private fun MarakalleBottomBar(
                                 painter = painterResource(tab.icon),
                                 contentDescription = tab.label,
                                 tint = itemInk,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(19.dp),
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = tab.label,
-                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.1.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    letterSpacing = 0.sp,
+                                ),
                                 color = itemInk,
                                 maxLines = 1,
                             )

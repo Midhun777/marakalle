@@ -1,8 +1,10 @@
 package com.marakalle.app.ui.settings
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.marakalle.app.data.backup.BackupManager
 import com.marakalle.app.data.preferences.SettingsRepository
 import com.marakalle.app.data.repository.MarakalleRepository
 import com.marakalle.app.domain.AppSettings
@@ -23,25 +25,30 @@ data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
     val categories: List<Category> = emptyList(),
     val customSoundAccessible: Boolean = true,
+    val backupBusy: Boolean = false,
 )
 
 class SettingsViewModel(
     private val appContext: Context,
     private val settingsRepository: SettingsRepository,
     repository: MarakalleRepository,
+    private val backupManager: BackupManager,
 ) : ViewModel() {
 
     private val customSoundAccessible = MutableStateFlow(true)
+    private val backupBusy = MutableStateFlow(false)
 
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settingsFlow,
         repository.categoriesFlow,
         customSoundAccessible,
-    ) { settings, categories, accessible ->
+        backupBusy,
+    ) { settings, categories, accessible, busy ->
         SettingsUiState(
             settings = settings,
             categories = categories,
             customSoundAccessible = accessible,
+            backupBusy = busy,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -92,6 +99,14 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setDefaultRepeatType(repeatType) }
     }
 
+    fun setCurrencySymbol(symbol: String) {
+        viewModelScope.launch { settingsRepository.setCurrencySymbol(symbol) }
+    }
+
+    fun setShowDecimals(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowDecimals(enabled) }
+    }
+
     fun applyCustomSound(uriString: String, displayName: String, onDone: () -> Unit) {
         viewModelScope.launch {
             val previous = settingsRepository.getCurrent().notificationSoundUri
@@ -100,7 +115,6 @@ class SettingsViewModel(
             }
             settingsRepository.updateNotificationSound(uriString, displayName)
             val updated = settingsRepository.getCurrent()
-            // Rotate notification channel so Android O+ immediately uses the new audio!
             NotificationChannels.ensureDefaultChannel(appContext, updated)
             customSoundAccessible.value = true
             onDone()
@@ -116,6 +130,36 @@ class SettingsViewModel(
             NotificationChannels.ensureDefaultChannel(appContext, updated)
             customSoundAccessible.value = true
             onDone()
+        }
+    }
+
+    fun exportBackup(uri: Uri, onMessage: (String) -> Unit) {
+        if (backupBusy.value) return
+        backupBusy.value = true
+        viewModelScope.launch {
+            val result = backupManager.exportToUri(uri)
+            backupBusy.value = false
+            result.onSuccess { summary ->
+                onMessage(summary.toMessage("Backup saved:"))
+            }.onFailure { err ->
+                onMessage("Backup failed: ${err.message ?: "Unknown error"}")
+            }
+        }
+    }
+
+    fun importBackup(uri: Uri, onMessage: (String) -> Unit) {
+        if (backupBusy.value) return
+        backupBusy.value = true
+        viewModelScope.launch {
+            val result = backupManager.importFromUri(uri)
+            backupBusy.value = false
+            result.onSuccess { summary ->
+                val updated = settingsRepository.getCurrent()
+                NotificationChannels.ensureDefaultChannel(appContext, updated)
+                onMessage(summary.toMessage("Restored") + " Alarms rescheduled.")
+            }.onFailure { err ->
+                onMessage("Restore failed: ${err.message ?: "Invalid backup file"}")
+            }
         }
     }
 }

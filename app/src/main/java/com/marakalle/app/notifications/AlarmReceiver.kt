@@ -5,10 +5,13 @@ import android.content.Context
 import android.content.Intent
 import com.marakalle.app.data.local.FiredOccurrenceEntity
 import com.marakalle.app.data.local.MarakalleDatabase
+import com.marakalle.app.data.local.ReminderLogEntity
 import com.marakalle.app.data.local.toDomain
 import com.marakalle.app.data.preferences.SettingsRepository
 import com.marakalle.app.domain.DateTimeFormatters
+import com.marakalle.app.domain.OccurrenceStatus
 import com.marakalle.app.domain.ScheduleCalculator
+import com.marakalle.app.widget.MarakalleWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,12 +49,26 @@ class AlarmReceiver : BroadcastReceiver() {
                 val schedule = scheduleEntity.toDomain()
                 if (!schedule.enabled) return
 
-                // Deduplicate identical occurrence triggers
                 val dedupeKey = ScheduleCalculator.occurrenceKey("rem", scheduleId, scheduledAt)
                 val inserted = db.firedOccurrenceDao().tryRecord(FiredOccurrenceEntity(dedupeKey, now))
                 if (inserted == -1L) return
 
-                // Immediately compute and schedule the next occurrence (for recurring schedules)
+                // Record fired occurrence in adherence history ledger
+                db.reminderLogDao().upsert(
+                    ReminderLogEntity(
+                        reminderId = reminderId,
+                        scheduleId = scheduleId,
+                        reminderTitle = full.reminder.title,
+                        scheduleLabel = schedule.label,
+                        categoryId = full.reminder.categoryId,
+                        scheduledAt = scheduledAt,
+                        status = OccurrenceStatus.FIRED.name,
+                        actedAt = null,
+                        occurrenceKey = dedupeKey,
+                        note = "",
+                    ),
+                )
+
                 val nextTrigger = ScheduleCalculator.computeNextTriggerMillis(
                     schedule = schedule,
                     afterMillis = maxOf(now, scheduledAt) + 1_000L,
@@ -85,7 +102,9 @@ class AlarmReceiver : BroadcastReceiver() {
                     timeContext = timeContext,
                     overrideSoundUri = full.reminder.soundUri,
                     overrideSoundLabel = full.reminder.soundLabel,
+                    occurrenceKey = dedupeKey,
                 )
+                MarakalleWidgetUpdater.refreshAll(context)
             }
 
             AlarmScheduler.ACTION_FIRE_TASK -> {
@@ -109,6 +128,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     title = task.title,
                     body = task.notes,
                     timeContext = "Task · $timeStr",
+                    occurrenceKey = dedupeKey,
                 )
             }
 
@@ -116,12 +136,12 @@ class AlarmReceiver : BroadcastReceiver() {
                 val reminderId = intent.getLongExtra(AlarmScheduler.EXTRA_REMINDER_ID, 0L)
                 val scheduleId = intent.getLongExtra(AlarmScheduler.EXTRA_SCHEDULE_ID, 0L)
                 val taskId = intent.getLongExtra(AlarmScheduler.EXTRA_TASK_ID, 0L)
+                val occurrenceKey = intent.getStringExtra(AlarmScheduler.EXTRA_OCCURRENCE_KEY)
                 val title = intent.getStringExtra(AlarmScheduler.EXTRA_SNOOZE_TITLE) ?: "Reminder"
                 val body = intent.getStringExtra(AlarmScheduler.EXTRA_SNOOZE_BODY) ?: ""
                 val soundUri = intent.getStringExtra(AlarmScheduler.EXTRA_SNOOZE_SOUND_URI)
                 val soundLabel = intent.getStringExtra(AlarmScheduler.EXTRA_SNOOZE_SOUND_LABEL)
 
-                // If task was already completed or reminder paused/deleted, skip snooze
                 if (taskId > 0L) {
                     val t = db.taskDao().getById(taskId) ?: return
                     if (t.completed) return
@@ -149,6 +169,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     timeContext = "Snoozed",
                     overrideSoundUri = soundUri,
                     overrideSoundLabel = soundLabel,
+                    occurrenceKey = occurrenceKey,
                 )
             }
         }
